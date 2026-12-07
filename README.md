@@ -1,5 +1,11 @@
 # SafeRequest
 
+<p align="center">
+  <img src="docs/media/saferequest-layers.gif" width="600" alt="SafeRequest's six walls: hooks, fake apps, sniffing, root and emulators are blocked on the phone; scripts are blocked by Play Integrity on your server; only the real app gets through.">
+  <br>
+  <sub><a href="docs/media/saferequest-layers.mp4">Full-quality video (MP4)</a> · Wall 6 (Play Integrity) runs on <b>your</b> server; SafeRequest covers the phone.</sub>
+</p>
+
 SafeRequest is an Android library for calling your API (HTTP requests) **safely**.
 
 Before every request it checks that the phone and your app are safe:
