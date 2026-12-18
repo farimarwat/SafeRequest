@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 210" width="1040" height="840">
+<defs>
+    <!-- colours come from CSS variables so one drawing gives every variant -->
+    <radialGradient id="shellG" cx="0.38" cy="0.28" r="0.85">
+      <stop offset="0" stop-color="#2A4570"/>
+      <stop offset="0.55" stop-color="#14243F"/>
+      <stop offset="1" stop-color="#081120"/>
+    </radialGradient>
+    <linearGradient id="rimG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#14243F"/>
+      <stop offset="1" stop-color="#081120"/>
+    </linearGradient>
+    <radialGradient id="skinG" cx="0.35" cy="0.3" r="0.9">
+      <stop offset="0" stop-color="#C9F4E4"/>
+      <stop offset="0.6" stop-color="#86D9BD"/>
+      <stop offset="1" stop-color="#4FA889"/>
+    </radialGradient>
+    <linearGradient id="earIn" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F7C3CE"/>
+      <stop offset="1" stop-color="#E8899C"/>
+    </linearGradient>
+    <radialGradient id="tailG" cx="0.4" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D9E2EA"/>
+    </radialGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
+    <filter id="lift" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000" flood-opacity="0.35"/></filter>
+    <clipPath id="shellClip"><path d="M44 150 C44 92, 78 52, 124 50 C170 52, 202 92, 202 150 Z"/></clipPath>
+
+    </defs>
+
+      <!-- ground shadow -->
+      <ellipse cx="128" cy="186" rx="98" ry="10" fill="#000" opacity="0.35" filter="url(#soft)"/>
+
+      <!-- far ear (behind) -->
+      <path d="M204 66 C200 40, 206 14, 216 10 C226 8, 228 34, 218 68 Z" fill="#4FA889"/>
+
+      <!-- back rabbit foot (long hind foot) -->
+      <path d="M58 150 C50 164, 40 176, 52 181 C70 186, 104 184, 110 177 C114 170, 100 160, 88 152 Z" fill="url(#skinG)" filter="url(#lift)"/>
+      <path d="M54 178 C60 180, 64 180, 68 178 M66 180 C72 182, 76 182, 80 180" stroke="#4FA889" stroke-width="2" stroke-linecap="round" fill="none"/>
+
+      <!-- fluffy tail -->
+      <g filter="url(#lift)">
+        <circle cx="40" cy="128" r="13" fill="url(#tailG)"/>
+        <circle cx="32" cy="122" r="8" fill="url(#tailG)"/>
+        <circle cx="34" cy="135" r="7" fill="url(#tailG)"/>
+      </g>
+
+      <!-- neck -->
+      <path d="M184 128 C192 112, 200 100, 212 94 L226 112 C214 120, 206 132, 198 146 Z" fill="url(#skinG)"/>
+      <path d="M196 116 C200 112, 204 110, 208 109 M194 126 C199 122, 204 120, 209 119" stroke="#4FA889" stroke-width="1.6" fill="none" opacity="0.7"/>
+
+      <!-- front foot -->
+      <path d="M170 150 C168 164, 166 174, 176 178 C188 182, 204 180, 206 174 C208 168, 196 160, 188 150 Z" fill="url(#skinG)" filter="url(#lift)"/>
+      <path d="M180 176 C184 178, 188 178, 192 176" stroke="#4FA889" stroke-width="2" stroke-linecap="round" fill="none"/>
+
+      <!-- shell dome -->
+      <path d="M44 150 C44 92, 78 52, 124 50 C170 52, 202 92, 202 150 Z" fill="url(#shellG)"/>
+      <!-- scutes: seams + growth rings, clipped to the dome -->
+      <g clip-path="url(#shellClip)" fill="none" stroke-linejoin="round">
+        <g stroke="#19D3A2" stroke-width="2.6" opacity="0.85">
+          <polygon points="124,62 146,74 146,98 124,110 102,98 102,74"/>
+          <path d="M102 74 L80 66 M146 74 L168 66 M102 98 L74 112 M146 98 L174 112 M124 110 L124 150 M80 66 L60 104 M168 66 L188 104 M74 112 L84 150 M174 112 L164 150 M60 104 L44 132 M188 104 L202 132"/>
+        </g>
+        <g stroke="#19D3A2" stroke-width="1.2" opacity="0.35">
+          <polygon points="124,70 139,79 139,93 124,102 109,93 109,79"/>
+          <polygon points="124,78 132,83 132,89 124,94 116,89 116,83"/>
+          <path d="M84 76 L98 80 L98 96 L80 104 L70 96 Z M164 76 L150 80 L150 96 L168 104 L178 96 Z"/>
+          <path d="M84 118 L100 108 L118 116 L116 140 L90 142 Z M164 118 L148 108 L130 116 L132 140 L158 142 Z"/>
+        </g>
+        <!-- glossy highlight -->
+        <ellipse cx="100" cy="72" rx="44" ry="16" fill="#FFFFFF" opacity="0.10" transform="rotate(-14 100 72)"/>
+        <ellipse cx="92" cy="70" rx="18" ry="5" fill="#FFFFFF" opacity="0.18" transform="rotate(-14 92 70)"/>
+      </g>
+      <!-- rim (marginal plates) -->
+      <path d="M38 146 C38 142, 42 140, 46 140 L200 140 C204 140, 208 142, 208 146 L208 152 C208 157, 204 160, 199 160 L47 160 C42 160, 38 157, 38 152 Z" fill="url(#rimG)"/>
+      <path d="M44 150 H202" stroke="#19D3A2" stroke-width="3" stroke-linecap="round"/>
+      <path d="M64 141 V159 M88 141 V159 M112 141 V159 M136 141 V159 M160 141 V159 M184 141 V159" stroke="#19D3A2" stroke-width="1.4" opacity="0.45"/>
+
+      <!-- head -->
+      <ellipse cx="222" cy="96" rx="26" ry="22" fill="url(#skinG)" filter="url(#lift)"/>
+      <!-- near ear (long rabbit ear) -->
+      <path d="M212 78 C206 50, 212 18, 224 12 C236 8, 240 40, 228 80 Z" fill="url(#skinG)" filter="url(#lift)"/>
+      <path d="M216 72 C212 50, 216 26, 224 22 C231 20, 233 44, 226 74 Z" fill="url(#earIn)"/>
+      <!-- eye -->
+      <ellipse cx="230" cy="90" rx="6.5" ry="7.5" fill="#0B1220"/>
+      <circle cx="232.5" cy="87" r="2.4" fill="#FFFFFF"/>
+      <circle cx="228" cy="93" r="1" fill="#FFFFFF" opacity="0.7"/>
+      <path d="M222 82 C226 79, 233 79, 237 82" stroke="#4FA889" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <!-- nostril, cheek, smile -->
+      <circle cx="246" cy="94" r="1.4" fill="#4FA889"/>
+      <ellipse cx="236" cy="104" rx="5" ry="3" fill="#F4A9B8" opacity="0.55"/>
+      <path d="M238 108 C242 110, 246 108, 247 105" stroke="#4FA889" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      <!-- skin texture: small scale dots -->
+      <g fill="#4FA889" opacity="0.35">
+        <circle cx="210" cy="100" r="1.3"/><circle cx="214" cy="108" r="1.1"/><circle cx="206" cy="92" r="1"/>
+        <circle cx="72" cy="170" r="1.2"/><circle cx="84" cy="174" r="1"/><circle cx="182" cy="166" r="1.1"/>
+      </g>
+    </svg>

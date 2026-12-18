@@ -1,4 +1,10 @@
-# SafeRequest
+<p align="center">
+  <img src="docs/media/saferequest-logo.png" width="180" alt="SafeRequest logo: a turtle with rabbit ears and feet">
+</p>
+
+<h1 align="center">SafeRequest</h1>
+
+<p align="center">Secure HTTP for Android · <a href="CHANGELOG.md">Version history</a> · Latest: <b>1.1.0</b></p>
 
 <p align="center">
   <img src="docs/media/saferequest-layers.gif" width="600" alt="SafeRequest's six walls: hooks, fake apps, sniffing, root and emulators are blocked on the phone; scripts are blocked by Play Integrity on your server; only the real app gets through.">
@@ -41,6 +47,7 @@ Maven Central.
 13. [What SafeRequest cannot do](#13-what-saferequest-cannot-do)
 14. [Sample app](#14-sample-app)
 15. [Licence](#15-licence)
+16. [Version history](CHANGELOG.md)
 
 ---
 
