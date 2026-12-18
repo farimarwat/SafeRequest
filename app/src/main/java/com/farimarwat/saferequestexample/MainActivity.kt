@@ -30,8 +30,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -65,14 +63,36 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             SafeRequestExampleTheme {
-                UsersScreen()
+                SampleApp()  // the dashboard of tests (Dashboard.kt)
             }
         }
     }
 }
 
-/** The protection level of the users screen. For testing, change it here (LOW, MEDIUM, HIGH). */
-private val USERS_LEVEL = ProtectionLevel.LOW
+/** One GET request for [url] through SafeRequest at [level]: the answer's code, size and start. */
+suspend fun fetch(
+    context: Context,
+    url: String,
+    level: ProtectionLevel,
+    expectedSignature: String? = null,
+    debugKey: String? = null,
+    strongRoot: Boolean = false,
+): String {
+    val base = url.substringBefore("://") + "://" + url.substringAfter("://").substringBefore('/') + "/"
+    val path = url.substringAfter("://").substringAfter('/', "")
+    return SafeRequest(context, base) {
+        protection = level
+        strongRootCheck = strongRoot
+        if (expectedSignature != null) expectSignatures(expectedSignature)
+        if (debugKey != null) debugSignatures(debugKey)
+    }.use { api ->
+        val answer = api.get(path)
+        "HTTP ${answer.code}, ${answer.bytes().size} bytes\n" + answer.text().take(300)
+    }
+}
+
+/** The protection level of the sample's screens (users, download). For testing, change it here (LOW, MEDIUM, HIGH). */
+internal val USERS_LEVEL = ProtectionLevel.LOW
 
 /** One user from JSONPlaceholder (a free fake JSON API); unknown keys in the answer are ignored. */
 @Serializable
@@ -120,6 +140,23 @@ private fun create(context: Context): SafeRequest =
 /** Lists the users of the fake JSON API, decoded into [User]s. */
 suspend fun listUsers(context: Context): List<User> = UsersApi.get(context).get("users").body()
 
+/** What happened, in words: the answer, or why it was refused. */
+suspend fun describe(call: suspend () -> String): String = try {
+    call()
+} catch (e: SecurityBlockedException) {
+    "BLOCKED for safety (${e.reason})"
+} catch (e: HttpException) {
+    "HTTP error ${e.code}"
+} catch (e: NetworkException) {
+    "network problem: ${e.message}"
+} catch (e: IllegalArgumentException) {
+    "invalid: ${e.message}"
+} catch (e: kotlinx.coroutines.CancellationException) {
+    throw e  // the screen went away: stop, don't report it as a failure
+} catch (e: Exception) {
+    "failed: ${e.javaClass.simpleName}: ${e.message}"
+}
+
 /** What the users screen shows. */
 private sealed interface UsersState {
     data object Loading : UsersState
@@ -140,7 +177,7 @@ private fun failureOf(e: Exception): UsersState.Failed = when (e) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun UsersScreen() {
+fun UsersScreen(onBack: () -> Unit) {
     var state by remember { mutableStateOf<UsersState>(UsersState.Loading) }
     var refreshing by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf<Job?>(null) }
@@ -171,23 +208,15 @@ fun UsersScreen() {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text("Contacts", fontWeight = FontWeight.SemiBold)
-                        val count = (state as? UsersState.Loaded)?.users?.size
-                        Text(
-                            when {
-                                count != null -> "$count people"
-                                state is UsersState.Failed -> "Not loaded"
-                                else -> "Loading…"
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+            val count = (state as? UsersState.Loaded)?.users?.size
+            BackTopBar(
+                "Contacts",
+                when {
+                    count != null -> "$count people"
+                    state is UsersState.Failed -> "Not loaded"
+                    else -> "Loading…"
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
+                onBack,
             )
         },
     ) { padding ->

@@ -56,7 +56,7 @@ Maven Central.
 
 ```kotlin
 dependencies {
-    implementation("io.github.farimarwat:saferequest:1.0.0")
+    implementation("io.github.farimarwat:saferequest:1.1.0")
 }
 ```
 
@@ -159,6 +159,53 @@ To send only the file, with nothing around it:
 api.put("files/report.pdf", body = RawBody(file, "application/pdf"))
 ```
 
+Big files are streamed (about 64 KB of memory at any size, also over 4 GB). Raise
+`maxRequestBytes` (default 10 MB, at most 1 TB) and give the upload its own time limit, because
+the client's `callTimeout` (60 s) covers the whole request:
+
+```kotlin
+val api = SafeRequest(context, "https://api.example.com/") {
+    maxRequestBytes = 8L * 1024 * 1024 * 1024   // 8 GB
+}
+
+api.post("backup", body = RawBody(file, "application/octet-stream")) {
+    timeout = Duration.INFINITE   // no total limit; a transfer that stops still fails
+}
+```
+
+`timeout` works on every request: 100 ms to 24 h, or `Duration.INFINITE`.
+
+### Download a file
+
+```kotlin
+val result = api.download("models/voice.onnx", toFile = File(context.filesDir, "voice.onnx")) {
+    resume = true                       // continue where an earlier try stopped
+    sha256 = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"  // optional check
+    onDownload { received, total -> progress = received.toFloat() / total }
+}
+```
+
+- The file goes straight to disk (memory stays flat), first into `voice.onnx.part`. Only a
+  complete file (that matches `sha256`, if given) replaces `voice.onnx`, so it is never half
+  written.
+- With `resume = true`, a download that stopped (cancelled, no network, app closed) asks the
+  server only for the rest, and only if the file didn't change on the server.
+- There is no total time limit, only the connect, read and write timeouts: a slow download of a
+  big file isn't cut off, but one that stops moving fails. The largest file is `maxDownloadBytes`
+  (default 2 GB, at most 1 TB).
+- Redirects to your own server are followed. A file on another host (a CDN) needs that host
+  listed, and **none of your headers go there** (no token):
+
+```kotlin
+val api = SafeRequest(context, "https://huggingface.co/") {
+    allowDownloadRedirects("cdn-lfs.hf.co", "*.aws.cdn.hf.co")   // a host, or *. + a domain
+}
+```
+
+A wrong status throws `HttpException` (the file is untouched); a wrong `sha256` deletes the file
+and throws `SafeRequestException`. For downloads that must finish while the app is in the
+background, run them in a foreground service or a WorkManager job.
+
 ### Download progress
 
 ```kotlin
@@ -197,6 +244,72 @@ Rules:
 - Some headers are set by SafeRequest only (`Host`, `Content-Length`, ...). You can't set them.
 - A header with a line break or a strange control character is refused with
   `IllegalArgumentException`, and nothing is sent.
+
+### Login tokens that expire (token refresh)
+
+```kotlin
+val api = SafeRequest(context, "https://api.example.com/") {
+    defaultHeaders { mapOf("Authorization" to "Bearer ${tokens.access}") }
+    onUnauthorized { tokens.refresh() }   // get and save a new token; return true if it worked
+}
+
+// A login with a password: a 401 means a wrong password, so never refresh or resend it.
+api.post("login", body = credentials) { tokenRefresh = false }
+```
+
+When the server answers 401, `onUnauthorized` runs once and the request is sent once more with
+the new token. Never a second time: a second 401, or a refresh that fails, goes to your code.
+Many requests that get a 401 at the same moment cause just one refresh. Make the token request
+inside the refresh function itself (not in another coroutine scope), so it can't start a refresh
+of its own.
+
+### Retry
+
+Off by default: nothing is ever sent twice unless you turn it on.
+
+```kotlin
+val api = SafeRequest(context, "https://api.example.com/") {
+    retry { maxRetries = 3 }   // 1 to 5, default 2
+}
+api.get("feed") { retry = false }   // not for this one
+```
+
+- Any method is sent again if nothing was sent yet (server not found, not reachable, connect
+  timeout).
+- GET, PUT, DELETE and downloads are also sent again after a broken connection or a timeout, and
+  after the answers 429 and 503.
+- **POST and PATCH are never sent twice** after sending (a payment could happen twice).
+- Waits 0.5 s, 1 s, 2 s, 4 s, 8 s (plus a little random time). A `Retry-After` from the server is
+  followed up to 60 s. The request's time limit covers all tries together.
+
+### Redirects
+
+Off by default: a 3xx answer comes to your code as it is.
+
+```kotlin
+val api = SafeRequest(context, "https://api.example.com/") {
+    followRedirects()                       // your own server only
+    followRedirects("files.example.com")    // and GETs to this host
+}
+```
+
+303 becomes a GET; 307 and 308 keep the method and body; 301 and 302 are followed for GET only.
+Another host gets only a GET without a body and **none of your headers**. `https://` only, at most
+5 redirects, full certificate checks (and your pins) on every host. `followRedirects = false` on a
+request turns it off for that request.
+
+### HTTP/2
+
+```kotlin
+val api = SafeRequest(context, "https://api.example.com/") {
+    http2 = true
+}
+```
+
+Off by default. When on, SafeRequest offers HTTP/2 and the server chooses; a server without it
+keeps HTTP/1.1, so nothing breaks. All requests to your server then share one connection, many at
+once, with exactly the same checks. Cancelling one request stops only that one. A request the
+server says it never processed is sent once more on a new connection. No server push, no HTTP/3.
 
 ---
 
@@ -437,8 +550,13 @@ val api = SafeRequest(context, "https://internal.example.com/") {
 | `writeTimeout` | 10 s | Longest wait while sending data. |
 | `callTimeout` | 60 s | The whole request, start to end. |
 | `maxResponseBytes` | 10 MB | The biggest answer accepted. |
-| `maxRequestBytes` | 10 MB (at most 1 GB) | The biggest body you can send. |
+| `maxRequestBytes` | 10 MB (at most 1 TB) | The biggest body you can send. |
+| `maxDownloadBytes` | 2 GB (at most 1 TB) | The biggest file `download()` accepts. |
 | `converter` | `JsonConverter()` | How bodies are turned into JSON. Unknown JSON keys are ignored. You can write your own `Converter` (Gson, Moshi, ...). |
+| `http2` | `false` | Use HTTP/2 when the server supports it. See [HTTP/2](#http2). |
+| `retry { }` | off | Send failed requests again when it's safe. See [Retry](#retry). |
+| `followRedirects()` | off | Follow redirects. See [Redirects](#redirects). |
+| `onUnauthorized { }` | none | Refresh the login token on a 401. See [Token refresh](#login-tokens-that-expire-token-refresh). |
 | `strongRootCheck` | `false` | An extra root check that also finds hidden KernelSU and Magisk (Android 10+, at `MEDIUM` and `HIGH`). **Needs one line in your `Application` class** (see below). |
 
 ```kotlin
@@ -548,7 +666,8 @@ Please read this, so you know what you get:
   hard and costly.
 - Very well hidden root can get past `LOW`, and a few root setups can get past every level.
 - Apps that use their own hooking SDKs (for example ShadowHook) are blocked like Frida.
-- HTTP/1.1 only. There are no cookies, cache, interceptors or WebSockets yet.
+- HTTP/2 is off by default (`http2 = true` turns it on); no HTTP/3. There are no cookies, cache,
+  interceptors or WebSockets yet.
 
 ---
 
